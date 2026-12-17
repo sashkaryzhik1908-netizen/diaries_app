@@ -244,22 +244,20 @@ def process_prescriptions(form):
         purpose = purposes_dict[int(purpose_id)]
 
         # Проверка допустимости совместных препаратов
-        if not is_antibacterial_therapy(purpose):
-            if any(
-                key.startswith(
-                    (
-                        f"additional_medication_id[{index}]",
-                        f"additional_dose[{index}]",
-                        f"additional_unit[{index}]",
-                    )
+        if not is_antibacterial_therapy(purpose) and any(
+            key.startswith(
+                (
+                    f"additional_medication_id[{index}]",
+                    f"additional_dose[{index}]",
+                    f"additional_unit[{index}]",
                 )
-                for key in form
-            ):
-                errors.append(
-                    "Совместные препараты доступны только "
-                    "для антибактериальной терапии."
-                )
-                continue
+            )
+            for key in form
+        ):
+            errors.append(
+                "Совместные препараты доступны только для антибактериальной терапии."
+            )
+            continue
 
         # Получение препаратов, дозировок и единиц измерения
         medication_ids = form.getlist(f"medication_id[{index}][]")

@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Гидробаланс пациента
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'fluid_balance_form' %}
+    {% set nav_label = 'Гидробаланс' %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-3">Гидробаланс пациента</h2>
+
+    <div class="card mb-4">
+        <div class="card-body">
+
+            <h5>{{ patient.full_name }}</h5>
+
+            <p class="mb-1">
+                <strong>Дата рождения:</strong>
+                {{ patient.birth_date.strftime('%d.%m.%Y') }}
+            </p>
+
+            <p class="mb-0">
+                <strong>Дата сводки:</strong>
+                {{ report.report_date.strftime('%d.%m.%Y') }}
+            </p>
+
+        </div>
+    </div>
+
+    <form
+        method="post"
+        id="fluid-balance-form"
+        action="{{ url_for(
+            'morning_report.report_patient_fluid_balance',
+            report_id=report.id,
+            report_patient_id=patient.id
+        ) }}"
+    >
+
+        {{ form.hidden_tag() }}
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered align-middle">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Показатель</th>
+                        <th style="width: 200px;">Объём</th>
+                        <th style="width: 100px;">Действия</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in patient.fluid_balances %}
+
+                        <tr>
+
+                            <td>{{ item.name }}</td>
+
+                            <td>
+                                <div class="input-group">
+
+                                    <input
+                                        type="number"
+                                        name="fluid_{{ item.id }}"
+                                        class="form-control"
+                                        min="0"
+                                        step="1"
+                                        value="{{ request.form.get(
+                                            'fluid_' ~ item.id,
+                                            item.value
+                                            if item.value is not none
+                                            else ''
+                                        ) }}"
+                                    >
+
+                                    <span class="input-group-text">
+                                        мл
+                                    </span>
+
+                                </div>
+                            </td>
+
+                            <td class="text-center">
+
+                                {% if not item.indicator.is_default %}
+
+                                    <button
+                                        type="submit"
+                                        class="btn btn-outline-danger btn-sm"
+                                        formaction="{{ url_for(
+                                            'morning_report.report_patient_fluid_delete',
+                                            report_id=report.id,
+                                            report_patient_id=patient.id,
+                                            fluid_balance_id=item.id
+                                        ) }}"
+                                        onclick="return confirm(
+                                            'Удалить показатель?'
+                                        )"
+                                    >
+                                        Удалить
+                                    </button>
+
+                                {% else %}
+
+                                    <span class="text-muted">—</span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="d-flex gap-2 mb-4">
+
+            {{ form.submit(class='btn btn-primary') }}
+
+            <a href="{{ url_for(
+                'morning_report.report_detail',
+                report_id=report.id,
+                _anchor='patient-' ~ patient.id
+            ) }}"
+               class="btn btn-secondary">
+                Отмена
+            </a>
+
+        </div>
+
+        {% if available_indicators %}
+
+            <div class="card mb-4">
+
+                <div class="card-body">
+
+                    <h5>Добавить показатель</h5>
+
+                    <div class="d-flex gap-2">
+
+                        {{ add_form.indicator_id(
+                            class='form-select',
+                            required=False
+                        ) }}
+
+                        <button
+                            type="submit"
+                            class="btn btn-outline-primary"
+                            formaction="{{ url_for(
+                                'morning_report.report_patient_fluid_add',
+                                report_id=report.id,
+                                report_patient_id=patient.id
+                            ) }}"
+                        >
+                            Добавить
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </form>
+
+</div>
+{% endblock %}

@@ -1,14 +1,16 @@
-from flask import abort, flash
+from flask import flash
 from flask_admin import Admin, AdminIndexView, expose
-from flask_admin.contrib.sqla import ModelView
 from flask_login import current_user
 from sqlalchemy import func, select
 
+from app.admin_base import SuperuserModelView
 from app.extensions import db
 from app.services.therapy_service import (
     is_medication_used,
     is_purpose_used,
 )
+from morning_report.admin import FluidBalanceIndicatorAdmin
+from morning_report.models import FluidBalanceIndicator
 
 from .models import (
     Category,
@@ -41,14 +43,6 @@ class SuperuserAdminIndexView(AdminIndexView):
         }
 
         return self.render("admin/index.html", stats=stats)
-
-
-class SuperuserModelView(ModelView):
-    def is_accessible(self):
-        return current_user.is_authenticated and current_user.is_superuser
-
-    def inaccessible_callback(self, name, **kwargs):
-        abort(403)
 
 
 class UserAdmin(SuperuserModelView):
@@ -291,6 +285,14 @@ def init_admin(app):
     admin.add_view(
         TherapySourceValueAdmin(
             TherapySourceValue, db, name="Значения параметров терапии"
+        )
+    )
+    admin.add_view(
+        FluidBalanceIndicatorAdmin(
+            FluidBalanceIndicator,
+            db,
+            name="Гидробаланс",
+            category="Утренние сводки",
         )
     )
 

@@ -1,8 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 from PyInstaller.utils.hooks import (
-    collect_submodules,
     collect_data_files,
+    collect_submodules,
     copy_metadata,
 )
 
@@ -12,6 +12,8 @@ datas = [
     ("app/static", "app/static"),
     ("instrumental/templates", "instrumental/templates"),
     ("laboratory/templates", "laboratory/templates"),
+    ("morning_report/templates", "morning_report/templates"),
+    ("morning_report/documents", "morning_report/documents"),
 ]
 
 datas += collect_data_files("flask_admin")
@@ -22,6 +24,7 @@ hiddenimports = (
     collect_submodules("app")
     + collect_submodules("instrumental")
     + collect_submodules("laboratory")
+    + collect_submodules("morning_report")
     + collect_submodules("google.genai")
 )
 

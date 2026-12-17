@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Утренняя сводка ОРИТ
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'report_detail' %}
+    {% set nav_label = report.report_date.strftime('%d.%m.%Y') %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-4">
+        Утренняя сводка ОРИТ от
+        {{ report.report_date.strftime('%d.%m.%Y') }}
+    </h2>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+            <a href="{{ url_for(
+            'morning_report.report_export',
+            report_id=report.id
+            ) }}"
+            class="btn btn-success">
+
+            <i class="bi bi-file-earmark-word"></i>
+            Скачать Word
+
+        </a>
+
+        <a href="{{ url_for(
+            'morning_report.report_edit',
+            report_id=report.id
+        ) }}"
+           class="btn btn-outline-primary">
+            Редактировать сводку
+        </a>
+        <a href="{{ url_for(
+                'morning_report.report_patient_add',
+                report_id=report.id
+            ) }}"
+            class="btn btn-primary">
+                Добавить пациента
+            </a>
+
+            <a href="{{ url_for(
+                'morning_report.report_patient_create',
+                report_id=report.id
+            ) }}"
+            class="btn btn-outline-success">
+                Новый пациент
+            </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <strong>
+                Состояло — {{ report.initial_count }},
+                поступило — {{ report.admitted }},
+                переведено — {{ report.transferred }},
+                умерло — {{ report.deceased }},
+                состоит — {{ report.current_count }}.
+            </strong>
+        </div>
+    </div>
+
+    {% if report.current_count != report.patients|length %}
+        <div class="alert alert-warning">
+            Количество пациентов в сводке
+            ({{ report.patients|length }})
+            не соответствует рассчитанному количеству
+            ({{ report.current_count }}).
+        </div>
+    {% endif %}
+
+    {% for patient in report.patients %}
+        <div class="card mb-3" id="patient-{{ patient.id }}">
+
+            <div class="card-header d-flex justify-content-between
+                        align-items-center flex-wrap gap-2">
+
+                <strong>
+                    {{ loop.index }}. {{ patient.full_name }}
+                </strong>
+
+                <div class="d-flex gap-2">
+
+                    <a href="{{ url_for(
+                        'morning_report.report_patient_edit',
+                        report_id=report.id,
+                        report_patient_id=patient.id
+                    ) }}"
+                    class="btn btn-outline-primary btn-sm">
+                        Редактировать
+                    </a>
+
+                    <form method="post"
+                        action="{{ url_for(
+                            'morning_report.report_patient_delete',
+                            report_id=report.id,
+                            report_patient_id=patient.id
+                        ) }}"
+                        onsubmit="return confirm(
+                            'Исключить пациента из сводки? Анализы и гидробаланс пациента в этой сводке будут удалены.'
+                        );">
+
+                        {{ action_form.hidden_tag() }}
+
+                        <button type="submit"
+                                class="btn btn-outline-danger btn-sm">
+                            Исключить
+                        </button>
+
+                    </form>
+
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                <p class="mb-1">
+                    <strong>Дата рождения:</strong>
+                    {{ patient.birth_date.strftime('%d.%m.%Y') }}
+
+                    ({{ get_patient_age(patient, report.report_date) }} лет)
+                </p>
+
+                <p class="mb-1">
+                    <strong>Дата поступления:</strong>
+                    {{ patient.admission_date.strftime('%d.%m.%Y') }}
+                </p>
+
+                <p class="mb-3">
+                    <strong>Диагноз:</strong>
+                    <span style="white-space: pre-line;">{{ patient.diagnosis }}</span>
+                </p>
+
+                <hr>
+
+                <div class="d-flex justify-content-between
+                            align-items-center flex-wrap gap-2 mb-3">
+
+                    <h6 class="mb-0">
+                        Лабораторные показатели и гидробаланс
+                    </h6>
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                        <a href="{{ url_for(
+                            'morning_report.report_patient_laboratory',
+                            report_id=report.id,
+                            report_patient_id=patient.id
+                        ) }}"
+                           class="btn btn-outline-primary btn-sm">
+                            Загрузить анализы
+                        </a>
+
+                        <a href="{{ url_for(
+                            'morning_report.report_patient_fluid_balance',
+                            report_id=report.id,
+                            report_patient_id=patient.id
+                        ) }}"
+                           class="btn btn-outline-primary btn-sm">
+                            Редактировать гидробаланс
+                        </a>
+
+                    </div>
+
+                </div>
+
+                {% include 'morning_report/includes/patient_table.html' %}
+
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            В сводке отсутствуют пациенты.
+        </div>
+    {% endfor %}
+    {% if report.deceased_patients %}
+
+    <div class="card mt-4 mb-4">
+
+        <div class="card-header">
+            <strong>Умершие пациенты</strong>
+        </div>
+
+        <div class="card-body"
+             style="white-space: pre-wrap;">{{ report.deceased_patients }}</div>
+
+    </div>
+
+{% endif %}
+</div>
+{% endblock %}

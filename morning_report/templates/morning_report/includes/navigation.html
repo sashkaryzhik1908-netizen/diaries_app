@@ -1,0 +1,47 @@
+{% set endpoint = request.endpoint or '' %}
+{% set patient_section = endpoint in [
+    'morning_report.patients', 'morning_report.patients_archive',
+    'morning_report.patient_create', 'morning_report.patient_edit'
+] %}
+{% set archive_section = endpoint == 'morning_report.patients_archive' %}
+<nav aria-label="Навигация утренних сводок" class="mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2">
+        <a class="btn btn-sm {{ 'btn-primary' if not patient_section else 'btn-outline-primary' }}"
+           href="{{ url_for('morning_report.index') }}">
+            <i class="bi bi-clipboard2-pulse"></i> Сводки
+        </a>
+        <a class="btn btn-sm {{ 'btn-primary' if patient_section and not archive_section else 'btn-outline-primary' }}"
+           href="{{ url_for('morning_report.patients') }}">
+            <i class="bi bi-people"></i> Пациенты ОРИТ
+        </a>
+        <a class="btn btn-sm {{ 'btn-primary' if archive_section else 'btn-outline-primary' }}"
+           href="{{ url_for('morning_report.patients_archive') }}">
+            <i class="bi bi-archive"></i> Архив
+        </a>
+        <a class="btn btn-sm btn-outline-success ms-md-auto"
+           href="{{ url_for('morning_report.report_create') }}">
+            <i class="bi bi-plus-lg"></i> Создать сводку
+        </a>
+    </div>
+</nav>
+{% if nav_page %}
+<nav aria-label="Хлебные крошки">
+    <ol class="breadcrumb small mb-3">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('morning_report.index') }}">Утренние сводки</a>
+        </li>
+        {% if report is defined and report and nav_page != 'report_detail' %}
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('morning_report.report_detail', report_id=report.id) }}">
+                    {{ report.report_date.strftime('%d.%m.%Y') }}
+                </a>
+            </li>
+        {% elif patient_section and nav_page != 'patients' %}
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('morning_report.patients') }}">Пациенты ОРИТ</a>
+            </li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ nav_label }}</li>
+    </ol>
+</nav>
+{% endif %}

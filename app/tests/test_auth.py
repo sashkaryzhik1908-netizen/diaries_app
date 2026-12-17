@@ -172,7 +172,7 @@ def test_admin_can_access_admin_pages(client, app, url):
 
 
 # Проверка карточек главной страницы для обычного пользователя
-def test_regular_user_sees_only_diaries_card(client, app):
+def test_regular_user_sees_available_cards(client, app):
     create_and_login_user(
         client,
         app,
@@ -187,6 +187,7 @@ def test_regular_user_sees_only_diaries_card(client, app):
     assert "Лаборатория".encode() not in response.data
     assert "Препараты".encode() not in response.data
     assert "Шаблоны".encode() not in response.data
+    assert "Утренние сводки ОРИТ".encode() in response.data
 
 
 # Проверка карточек главной страницы для администратора
@@ -206,6 +207,7 @@ def test_admin_sees_all_cards(client, app):
     assert "Терапия".encode() in response.data
     assert "Препараты".encode() in response.data
     assert "Шаблоны".encode() in response.data
+    assert "Утренние сводки ОРИТ".encode() in response.data
 
 
 # Суперпользователь не может удалить свой аккаунт

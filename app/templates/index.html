@@ -16,7 +16,7 @@
     <div class="row g-4">
 
         <!-- Доступно всем авторизованным пользователям -->
-        {% if current_user.is_authenticated %}
+       {% if current_user.is_authenticated %}
 
         <div class="col-md-6 col-xl-3">
             <div class="card h-100 border-0 shadow-sm">
@@ -32,14 +32,36 @@
                     </p>
 
                     <a href="{{ url_for('diaries.list_diaries') }}"
-                       class="btn btn-outline-primary mt-2">
+                    class="btn btn-outline-primary mt-2">
                         Перейти
                     </a>
                 </div>
             </div>
         </div>
 
-        {% endif %}
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="mb-3 text-primary fs-2">
+                        <i class="bi bi-clipboard2-pulse"></i>
+                    </div>
+
+                    <h5 class="fw-bold">Утренние сводки ОРИТ</h5>
+
+                    <p class="text-secondary">
+                        Ведение списка пациентов, формирование утренних
+                        сводок и экспорт в Word.
+                    </p>
+
+                    <a href="{{ url_for('morning_report.index') }}"
+                    class="btn btn-outline-primary mt-2">
+                        Перейти
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    {% endif %}
 
         <!-- Только для администратора -->
         {% if current_user.is_authenticated and current_user.is_admin %}

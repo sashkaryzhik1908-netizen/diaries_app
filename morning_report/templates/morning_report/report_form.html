@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ title }}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'report_form' %}
+    {% set nav_label = title %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-4">{{ title }}</h2>
+
+    <form method="post">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+            {{ form.report_date.label(class='form-label') }}
+
+            {{ form.report_date(
+                class='form-control is-invalid'
+                if form.report_date.errors
+                else 'form-control'
+            ) }}
+
+            {% for error in form.report_date.errors %}
+                <div class="invalid-feedback">
+                    {{ error }}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="row">
+            {% for field in [
+                form.initial_count,
+                form.admitted,
+                form.transferred,
+                form.deceased
+            ] %}
+                <div class="col-md-3 mb-3">
+
+                    {{ field.label(class='form-label') }}
+
+                    {{ field(
+                        class='form-control is-invalid'
+                        if field.errors
+                        else 'form-control',
+                        min=0
+                    ) }}
+
+                    {% for error in field.errors %}
+                        <div class="invalid-feedback">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="alert alert-secondary">
+            Состоит пациентов:
+            <strong id="current-count">0</strong>
+        </div>
+        <div class="mb-3">
+
+            {{ form.deceased_patients.label(class='form-label') }}
+
+            {{ form.deceased_patients(
+                class='form-control',
+                rows=6,
+                placeholder='Введите сведения об умерших пациентах'
+            ) }}
+
+        </div>
+        <div class="d-flex gap-2">
+            {{ form.submit(class='btn btn-primary') }}
+
+            <a href="{{ url_for('morning_report.report_detail', report_id=request.view_args['report_id']) if request.endpoint == 'morning_report.report_edit' else url_for('morning_report.index') }}"
+               class="btn btn-secondary">
+                Отмена
+            </a>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    const fieldIds = [
+        'initial_count',
+        'admitted',
+        'transferred',
+        'deceased'
+    ];
+
+    function updateCurrentCount() {
+        const [initial, admitted, transferred, deceased] =
+            fieldIds.map(id => {
+                return Number(document.getElementById(id).value) || 0;
+            });
+
+        const count = initial + admitted - transferred - deceased;
+        const output = document.getElementById('current-count');
+
+        output.textContent = count;
+        output.classList.toggle('text-danger', count < 0);
+    }
+
+    fieldIds.forEach(id => {
+        document.getElementById(id).addEventListener(
+            'input',
+            updateCurrentCount
+        );
+    });
+
+    updateCurrentCount();
+</script>
+{% endblock %}

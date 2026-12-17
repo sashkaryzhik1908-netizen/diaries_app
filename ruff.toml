@@ -1,0 +1,18 @@
+[lint]
+extend-select = [
+    "I",
+    "RUF",
+    "SIM",
+    "ISC",
+    "BLE",
+]
+
+ignore = [
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[lint.per-file-ignores]
+"app/admin.py" = ["RUF012"]
+"morning_report/admin.py" = ["RUF012"]

@@ -13,12 +13,13 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
-    babel = Babel(app)
+    Babel(app)
     csrf.init_app(app)
     db.init_app(app)
 
     import instrumental.models as instrumental_models  # noqa: F401
     import laboratory.models as laboratory_models  # noqa: F401
+    import morning_report.models as morning_report_models  # noqa: F401
     from app import models as models
     from app.admin import init_admin
     from app.routes.auth import auth_bp
@@ -29,6 +30,7 @@ def create_app(test_config=None):
     from app.services.diary_service import to_local_time
     from instrumental.routes import instrumental_bp
     from laboratory.routes import laboratory_bp
+    from morning_report import bp as morning_report_bp
 
     migrate.init_app(app, db)
 
@@ -46,6 +48,7 @@ def create_app(test_config=None):
     app.register_blueprint(diary_entries_bp)
     app.register_blueprint(laboratory_bp)
     app.register_blueprint(instrumental_bp)
+    app.register_blueprint(morning_report_bp)
 
     @app.context_processor
     def inject_utilities():

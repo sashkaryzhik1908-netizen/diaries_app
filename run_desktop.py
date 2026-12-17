@@ -8,7 +8,6 @@ from threading import Timer
 from dotenv import load_dotenv
 from waitress import serve
 
-
 # Настройка окружения
 if getattr(sys, "frozen", False):
     config_dir = Path(os.environ["APPDATA"]) / "Diaries"

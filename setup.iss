@@ -1,11 +1,11 @@
 [Setup]
 AppId={{C4D9DFA6-53C3-4549-A7F6-B6078BBEE98E}
 AppName=Diaries
-AppVersion=1.3
+AppVersion=1.4
 DefaultDirName={localappdata}\Programs\Diaries
 DefaultGroupName=Diaries
 OutputDir=installer
-OutputBaseFilename=Diaries_Setup_1.3
+OutputBaseFilename=Diaries_Setup_1.4
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=lowest
@@ -18,7 +18,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
 Source: "dist\Diaries\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "instance\database.db"; DestDir: "{userappdata}\Diaries"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "instance\database.db"; DestDir: "{userappdata}\Diaries"; Flags: ignoreversion uninsneveruninstall
 Source: ".env.example"; DestDir: "{userappdata}\Diaries"; DestName: ".env"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if archive %}
+        Архив пациентов
+    {% else %}
+        Пациенты ОРИТ
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'patients' %}
+    {% set nav_label = 'Архив пациентов' if archive else 'Пациенты ОРИТ' %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-4">
+        {% if archive %}
+            Архив пациентов
+        {% else %}
+            Пациенты ОРИТ
+        {% endif %}
+    </h2>
+
+    {% if not archive %}
+        <a href="{{ url_for('morning_report.patient_create') }}"
+           class="btn btn-primary mb-4">Добавить пациента</a>
+    {% endif %}
+
+    <p>Количество пациентов: {{ patients|length }}</p>
+
+    {% if patients %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>№</th>
+                        <th>ФИО</th>
+                        <th>Дата рождения</th>
+                        <th>Возраст</th>
+                        <th>Дата поступления</th>
+                        <th>Диагноз</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for patient in patients %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ patient.full_name }}</td>
+                            <td>
+                                {{ patient.birth_date.strftime('%d.%m.%Y') }}
+                            </td>
+                            <td>{{ patient.get_age() }}</td>
+                            <td>
+                                {{ patient.admission_date.strftime('%d.%m.%Y') }}
+                            </td>
+                            <td>{{ patient.diagnosis }}</td>
+                            <td>
+                                {% if archive %}
+                                    <form method="post"
+                                          action="{{ url_for(
+                                              'morning_report.patient_activate',
+                                              patient_id=patient.id
+                                          ) }}">
+                                        {{ action_form.hidden_tag() }}
+
+                                        <button class="btn btn-success btn-sm"
+                                                type="submit">
+                                            Восстановить
+                                        </button>
+                                    </form>
+                                    <form method="post"
+                                        action="{{ url_for(
+                                            'morning_report.patient_delete',
+                                            patient_id=patient.id
+                                        ) }}"
+                                        onsubmit="return confirm(
+                                            'Удалить пациента навсегда? Восстановление будет невозможно.'
+                                        );">
+
+                                        {{ action_form.hidden_tag() }}
+
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm">
+                                            Удалить
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <div class="d-flex flex-column gap-2">
+                                        <a class="btn btn-outline-primary btn-sm"
+                                           href="{{ url_for(
+                                               'morning_report.patient_edit',
+                                               patient_id=patient.id
+                                           ) }}">
+                                            Редактировать
+                                        </a>
+
+                                        <form method="post"
+                                              action="{{ url_for(
+                                                  'morning_report.patient_deactivate',
+                                                  patient_id=patient.id
+                                              ) }}"
+                                              onsubmit="return confirm(
+                                                  'Переместить пациента в архив?'
+                                              );">
+                                            {{ action_form.hidden_tag() }}
+
+                                            <button class="btn btn-outline-danger btn-sm w-100"
+                                                    type="submit">
+                                                В архив
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            Список пациентов пуст.
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -22,7 +22,6 @@ from app.services.diaries_service import (
     get_syndromes,
     get_user_diaries,
 )
-
 from laboratory.services import combine_laboratory_with_conclusions
 
 diaries_bp = Blueprint("diaries", __name__)

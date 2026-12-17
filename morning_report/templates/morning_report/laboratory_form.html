@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Загрузка лабораторных анализов
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'laboratory_form' %}
+    {% set nav_label = 'Лабораторные анализы' %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-3">Загрузка лабораторных анализов</h2>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5>{{ patient.full_name }}</h5>
+
+            <p class="mb-1">
+                <strong>Дата рождения:</strong>
+                {{ patient.birth_date.strftime('%d.%m.%Y') }}
+            </p>
+
+            <p class="mb-0">
+                <strong>Дата сводки:</strong>
+                {{ report.report_date.strftime('%d.%m.%Y') }}
+            </p>
+        </div>
+    </div>
+
+    <form method="post">
+
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+
+            {{ form.source_text.label(class='form-label') }}
+
+            {{ form.source_text(
+                class='form-control is-invalid'
+                if form.source_text.errors
+                else 'form-control',
+                rows=15,
+                placeholder='Вставьте текст лабораторных исследований...'
+            ) }}
+
+            {% for error in form.source_text.errors %}
+                <div class="invalid-feedback">
+                    {{ error }}
+                </div>
+            {% endfor %}
+
+        </div>
+
+        <div class="d-flex gap-2 mb-4">
+
+            {{ form.submit(class='btn btn-primary') }}
+
+            <a href="{{ url_for(
+                'morning_report.report_detail',
+                report_id=report.id, _anchor="patient-" ~ request.view_args["report_patient_id"] if request.view_args.get("report_patient_id") else None
+            ) }}"
+               class="btn btn-secondary">
+                Отмена
+            </a>
+
+        </div>
+
+    </form>
+
+    {% if patient.lab_results %}
+
+        <h5>Сохранённые лабораторные показатели</h5>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Показатель</th>
+                        <th>Результат</th>
+                        <th>Дата исследования</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for result in patient.lab_results %}
+                        <tr>
+                            <td>{{ result.indicator.name }}</td>
+
+                            <td>
+                                {{ get_display_value(
+                                    result,
+                                    report.report_date
+                                ) }}
+                            </td>
+
+                            <td>
+                                {{ result.result_datetime.strftime(
+                                    '%d.%m.%Y %H:%M'
+                                ) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ title }}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'patient_form' %}
+    {% set nav_label = title %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-4">{{ title }}</h2>
+
+    <form method="post">
+        {{ form.hidden_tag() }}
+
+        {% for field in [
+            form.full_name,
+            form.birth_date,
+            form.admission_date,
+            form.diagnosis
+        ] %}
+            <div class="mb-3">
+
+                {{ field.label(class='form-label') }}
+
+                {% set field_class = 'form-control' %}
+
+                {% if field.errors %}
+                    {% set field_class = field_class + ' is-invalid' %}
+                {% endif %}
+
+                {% if field.name == 'diagnosis' %}
+                    {{ field(class=field_class, rows=6) }}
+                {% else %}
+                    {{ field(class=field_class) }}
+                {% endif %}
+
+                {% for error in field.errors %}
+                    <div class="invalid-feedback">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+
+            </div>
+        {% endfor %}
+
+        <div class="d-flex gap-2">
+            {{ form.submit(class='btn btn-primary') }}
+
+            <a href="{{ url_for(
+                'morning_report.report_detail',
+                    report_id=report.id, _anchor="patient-" ~ request.view_args["report_patient_id"] if request.view_args.get("report_patient_id") else None
+                ) if report is defined else url_for(
+                    'morning_report.patients'
+                ) }}"
+                class="btn btn-secondary">
+                Отмена
+            </a>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

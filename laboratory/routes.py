@@ -15,6 +15,7 @@ from app.decorators import admin_required
 from app.extensions import db
 from app.models import Diary
 from laboratory import services as laboratory_service
+from laboratory.ai_service import analyze_laboratory_sections
 from laboratory.forms import (
     LaboratoryAliasForm,
     LaboratoryCategoryForm,
@@ -26,7 +27,6 @@ from laboratory.models import (
     LaboratoryCategory,
     LaboratoryIndicator,
 )
-from laboratory.ai_service import analyze_laboratory_sections
 
 laboratory_bp = Blueprint(
     "laboratory",
@@ -513,6 +513,6 @@ def analyze_diary_laboratory(diary_id):
         )
 
     except Exception:
-        current_app.logger.error("Ошибка ИИ-анализа лабораторных исследований.")
+        current_app.logger.exception("Ошибка ИИ-анализа лабораторных исследований.")
 
-        return jsonify({"error": "Не удалось сформировать заключение."}), 502
+        return jsonify({"error": "Не удалось выполнить ИИ-анализ."}), 502

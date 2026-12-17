@@ -1,0 +1,41 @@
+<div class="table-responsive">
+
+    <table class="table table-bordered table-sm align-middle">
+
+        <colgroup>
+            {% for index in range(4) %}
+                <col style="width: 15%;">
+                <col style="width: 10%;">
+            {% endfor %}
+        </colgroup>
+
+        <tbody>
+
+            {% for row in build_patient_table(
+                patient,
+                report.report_date
+            ) %}
+
+                <tr>
+
+                    {% for cell in row %}
+
+                        <td class="{{
+                            'fw-semibold'
+                            if loop.index is even
+                            else ''
+                        }}">
+                            {{ cell }}
+                        </td>
+
+                    {% endfor %}
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>

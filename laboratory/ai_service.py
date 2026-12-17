@@ -1,10 +1,9 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 
 from google import genai
 from google.genai import types
-from concurrent.futures import ThreadPoolExecutor
-
 
 SYSTEM_PROMPT = """
 Ты врачебный помощник по интерпретации лабораторных исследований

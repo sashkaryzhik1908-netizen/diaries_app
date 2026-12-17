@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Добавление пациента в сводку
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'report_patient_add' %}
+    {% set nav_label = 'Добавление пациента' %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-4">Добавление пациента в сводку</h2>
+
+    {% if available_patients %}
+        <form method="post">
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ form.patient_id.label(class='form-label') }}
+                {{ form.patient_id(class='form-select') }}
+
+                {% for error in form.patient_id.errors %}
+                    <div class="text-danger">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            {{ form.submit(class='btn btn-primary') }}
+        </form>
+    {% else %}
+        <div class="alert alert-info">
+            Все доступные пациенты уже добавлены в сводку.
+        </div>
+    {% endif %}
+
+    <div class="d-flex gap-2 mt-3">
+        <a href="{{ url_for(
+            'morning_report.report_patient_create',
+            report_id=report.id
+        ) }}"
+           class="btn btn-outline-primary">
+            Создать нового пациента
+        </a>
+
+        <a href="{{ url_for(
+            'morning_report.report_detail',
+            report_id=report.id
+        ) }}"
+           class="btn btn-secondary">
+            Назад
+        </a>
+    </div>
+
+</div>
+{% endblock %}

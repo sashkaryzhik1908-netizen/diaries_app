@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Утренние сводки ОРИТ
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = '' %}
+    {% set nav_label = '' %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-4">Утренние сводки ОРИТ</h2>
+
+
+    {% if reports %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Дата</th>
+                        <th>Состояло</th>
+                        <th>Поступило</th>
+                        <th>Переведено</th>
+                        <th>Умерло</th>
+                        <th>Состоит</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for report in reports %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for(
+                                    'morning_report.report_detail',
+                                    report_id=report.id
+                                ) }}">
+                                    {{ report.report_date.strftime('%d.%m.%Y') }}
+                                </a>
+                            </td>
+
+                            <td>{{ report.initial_count }}</td>
+                            <td>{{ report.admitted }}</td>
+                            <td>{{ report.transferred }}</td>
+                            <td>{{ report.deceased }}</td>
+                            <td><strong>{{ report.current_count }}</strong></td>
+
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a href="{{ url_for(
+                                        'morning_report.report_edit',
+                                        report_id=report.id
+                                    ) }}"
+                                       class="btn btn-outline-primary btn-sm">
+                                        Редактировать
+                                    </a>
+
+                                    <form method="post"
+                                          action="{{ url_for(
+                                              'morning_report.report_delete',
+                                              report_id=report.id
+                                          ) }}"
+                                          onsubmit="return confirm(
+                                              'Удалить утреннюю сводку?'
+                                          );">
+
+                                        {{ action_form.hidden_tag() }}
+
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm">
+                                            Удалить
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            Утренние сводки отсутствуют.
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

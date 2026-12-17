@@ -417,8 +417,10 @@ def test_fill_prescriptions_missing_source(client, app):
     with client.session_transaction() as session:
         assert (
             "warning",
-            "Отсутствует обязательный справочник "
-            "«Единицы измерения». Обратитесь к администратору.",
+            (
+                "Отсутствует обязательный справочник "
+                "«Единицы измерения». Обратитесь к администратору."
+            ),
         ) in session.get("_flashes", [])
 
 
@@ -461,8 +463,10 @@ def test_fill_prescriptions_missing_multiple_sources(client, app):
         for name in missing_names:
             assert (
                 "warning",
-                f"Отсутствует обязательный справочник «{name}». "
-                "Обратитесь к администратору.",
+                (
+                    f"Отсутствует обязательный справочник «{name}». "
+                    "Обратитесь к администратору."
+                ),
             ) in messages
 
 
