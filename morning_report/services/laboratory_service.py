@@ -21,7 +21,7 @@ def format_lab_value(value, precision):
     ).replace(".", ",")
 
 
-def get_latest_results(source_text, report_date):
+def get_latest_results(source_text):
     """Возвращает последние результаты по каждому показателю."""
 
     parsed_results = parse_laboratory_text(source_text)
@@ -33,9 +33,6 @@ def get_latest_results(source_text, report_date):
             result["datetime"],
             "%d.%m.%Y %H:%M",
         )
-
-        if result_datetime.date() > report_date:
-            continue
 
         indicator_id = result["indicator_id"]
         existing = latest_results.get(indicator_id)
@@ -53,10 +50,7 @@ def get_latest_results(source_text, report_date):
 def save_lab_results(report_patient, source_text):
     """Сохраняет и обновляет лабораторные результаты пациента."""
 
-    latest_results = get_latest_results(
-        source_text=source_text,
-        report_date=report_patient.report.report_date,
-    )
+    latest_results = get_latest_results(source_text)
 
     existing_results = {
         result.indicator_id: result for result in report_patient.lab_results
@@ -163,9 +157,6 @@ def copy_previous_lab_results(report_patient, patient_id, report_date):
 
     for result in previous_results:
         if result.indicator_id in existing_ids:
-            continue
-
-        if result.result_datetime.date() > report_date:
             continue
 
         report_patient.lab_results.append(

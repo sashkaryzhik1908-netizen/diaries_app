@@ -59,10 +59,7 @@ def test_get_latest_results(laboratory_indicators):
         "Креатинин - 150 мкмоль/л;"
     )
 
-    results = get_latest_results(
-        source_text,
-        date(2026, 11, 30),
-    )
+    results = get_latest_results(source_text)
 
     hgb_id = laboratory_indicators["HGB"].id
     crea_id = laboratory_indicators["CREA"].id
@@ -84,10 +81,7 @@ def test_get_latest_results_same_day(laboratory_indicators):
         "Гемоглобин - 120 г/л;"
     )
 
-    results = get_latest_results(
-        source_text,
-        date(2026, 11, 30),
-    )
+    results = get_latest_results(source_text)
 
     hgb_id = laboratory_indicators["HGB"].id
 
@@ -95,7 +89,7 @@ def test_get_latest_results_same_day(laboratory_indicators):
     assert results[hgb_id]["result_datetime"].hour == 12
 
 
-def test_get_latest_results_ignores_future_dates(
+def test_get_latest_results_across_dates(
     laboratory_indicators,
 ):
     source_text = (
@@ -105,49 +99,35 @@ def test_get_latest_results_ignores_future_dates(
         "Гемоглобин - 120 г/л;"
     )
 
-    results = get_latest_results(
-        source_text,
-        date(2026, 11, 30),
-    )
+    results = get_latest_results(source_text)
 
     hgb_id = laboratory_indicators["HGB"].id
 
-    assert results[hgb_id]["value"] == "120"
+    assert results[hgb_id]["value"] == "140"
+    assert results[hgb_id]["result_datetime"] == datetime(
+        2026, 12, 1, 8, 0
+    )
 
 
 def test_get_latest_results_empty_text(laboratory_indicators):
-    assert (
-        get_latest_results(
-            "",
-            date(2026, 11, 30),
-        )
-        == {}
-    )
+    assert get_latest_results("") == {}
 
 
 def test_get_latest_results_unknown_indicator(
     laboratory_indicators,
 ):
     source_text = (
-        "Дата завершения заказа: 30.11.2026 08:00\nНеизвестный показатель - 100;"
+        "Дата завершения заказа: 30.11.2026 08:00\n"
+        "Неизвестный показатель - 100;"
     )
 
-    assert (
-        get_latest_results(
-            source_text,
-            date(2026, 11, 30),
-        )
-        == {}
-    )
+    assert get_latest_results(source_text) == {}
 
 
 def test_get_latest_results_by_alias(laboratory_indicators):
     source_text = "Дата завершения заказа: 30.11.2026 08:00\nHGB - 120 г/л;"
 
-    results = get_latest_results(
-        source_text,
-        date(2026, 11, 30),
-    )
+    results = get_latest_results(source_text)
 
     hgb_id = laboratory_indicators["HGB"].id
 
@@ -256,22 +236,32 @@ def test_save_lab_results_ignores_older_result(
     assert result.value == "120"
 
 
-def test_save_lab_results_ignores_future_results(
+def test_save_lab_results_accepts_later_results(
     report_patient,
     laboratory_indicators,
 ):
     statistics = save_lab_results(
         report_patient,
-        ("Дата завершения заказа: 01.12.2026 08:00\nГемоглобин - 120 г/л;"),
+        (
+            "Дата завершения заказа: 01.12.2026 08:00\n"
+            "Гемоглобин - 120 г/л;"
+        ),
     )
 
     assert statistics == {
-        "added": 0,
+        "added": 1,
         "updated": 0,
         "skipped": 0,
     }
 
-    assert len(report_patient.lab_results) == 0
+    assert len(report_patient.lab_results) == 1
+
+    result = get_results_by_code(report_patient)["HGB"]
+
+    assert result.value == "120"
+    assert result.result_datetime == datetime(
+        2026, 12, 1, 8, 0
+    )
 
 
 def test_save_lab_results_preserves_other_indicators(
