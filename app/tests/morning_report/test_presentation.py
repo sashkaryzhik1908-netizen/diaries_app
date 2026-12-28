@@ -90,8 +90,8 @@ def test_build_indicator_column():
 def test_build_empty_fluid_column(report_patient):
     assert build_fluid_column(report_patient) == [
         ("ВВЕДЕНО", ""),
-        ("ДИУРЕЗ", ""),
         ("ВЫДЕЛЕНО", ""),
+        ("ДИУРЕЗ", ""),
     ]
 
 
@@ -107,8 +107,8 @@ def test_build_fluid_column_with_values(report_patient):
 
     assert build_fluid_column(report_patient) == [
         ("ВВЕДЕНО", "2500"),
-        ("ДИУРЕЗ", "1800"),
         ("ВЫДЕЛЕНО", "2100"),
+        ("ДИУРЕЗ", "1800"),
     ]
 
 
@@ -124,7 +124,9 @@ def test_build_fluid_column_with_additional_indicator(
     report_patient,
 ):
     indicator = db.session.scalar(
-        select(FluidBalanceIndicator).where(FluidBalanceIndicator.name == "Дренажи")
+        select(FluidBalanceIndicator).where(
+            FluidBalanceIndicator.name == "Дренажи"
+        )
     )
 
     item = add_fluid_indicator(
@@ -136,8 +138,8 @@ def test_build_fluid_column_with_additional_indicator(
 
     assert build_fluid_column(report_patient) == [
         ("ВВЕДЕНО", ""),
-        ("ДИУРЕЗ", ""),
         ("ВЫДЕЛЕНО", ""),
+        ("ДИУРЕЗ", ""),
         ("Дренажи", "350"),
     ]
 
@@ -162,8 +164,8 @@ def test_build_additional_column(report_patient):
         ("", ""),
         ("", ""),
         ("ВВЕДЕНО", ""),
-        ("ДИУРЕЗ", ""),
         ("ВЫДЕЛЕНО", ""),
+        ("ДИУРЕЗ", ""),
     ]
 
 
@@ -211,9 +213,9 @@ def test_build_patient_table_fluid_positions(report_patient):
     )
 
     assert rows[7][6] == "ВВЕДЕНО"
-    assert rows[8][6] == "ДИУРЕЗ"
-    assert rows[9][6] == "ВЫДЕЛЕНО"
-
+    assert rows[8][6] == "ВЫДЕЛЕНО"
+    assert rows[9][6] == "ДИУРЕЗ"
+    
 
 def test_build_patient_table_coagulogram_padding(
     report_patient,

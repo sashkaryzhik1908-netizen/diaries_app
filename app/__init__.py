@@ -28,6 +28,7 @@ def create_app(test_config=None):
     from app.routes.diary_entries import diary_entries_bp
     from app.routes.therapy import therapy_bp
     from app.services.diary_service import to_local_time
+    from calculate import bp as calculate_bp
     from instrumental.routes import instrumental_bp
     from laboratory.routes import laboratory_bp
     from morning_report import bp as morning_report_bp
@@ -49,6 +50,7 @@ def create_app(test_config=None):
     app.register_blueprint(laboratory_bp)
     app.register_blueprint(instrumental_bp)
     app.register_blueprint(morning_report_bp)
+    app.register_blueprint(calculate_bp)
 
     @app.context_processor
     def inject_utilities():

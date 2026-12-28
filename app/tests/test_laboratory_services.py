@@ -1,20 +1,29 @@
 import pytest
 
-from laboratory.services import format_indicator_value, generate_laboratory_text
+from app.extensions import db
+from laboratory.models import (
+    LaboratoryCategory,
+    LaboratoryIndicator,
+)
+from laboratory.services import (
+    format_indicator_value,
+    format_laboratory_results,
+    generate_laboratory_text,
+)
 
 
 @pytest.mark.parametrize(
     ("value", "precision", "expected"),
     [
-        ("74.26", 1, "74.3"),
-        ("74.24", 1, "74.2"),
-        ("74.25", 1, "74.3"),
+        ("74.26", 1, "74,3"),
+        ("74.24", 1, "74,2"),
+        ("74.25", 1, "74,3"),
         ("74,26", 1, "74,3"),
         ("74,25", 1, "74,3"),
-        ("74.256", 2, "74.26"),
-        ("74", 1, "74.0"),
+        ("74.256", 2, "74,26"),
+        ("74", 1, "74,0"),
         ("74.2", 0, "74"),
-        ("-74.25", 1, "-74.3"),
+        ("-74.25", 1, "-74,3"),
     ],
 )
 def test_format_indicator_value_rounding(value, precision, expected):
@@ -24,11 +33,11 @@ def test_format_indicator_value_rounding(value, precision, expected):
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        ("> 5.256", "> 5.3"),
+        ("> 5.256", "> 5,3"),
         ("< 5,256", "< 5,3"),
-        ("≤ 5.256", "≤ 5.3"),
+        ("≤ 5.256", "≤ 5,3"),
         ("≥ 5,256", "≥ 5,3"),
-        ("  >5.256", "  >5.3"),
+        ("  >5.256", "  >5,3"),
     ],
 )
 def test_format_indicator_value_preserves_prefix(
@@ -61,15 +70,7 @@ def test_format_indicator_value_without_precision():
 def test_format_indicator_value_preserves_suffix():
     value = "74.256 мг/л"
 
-    assert format_indicator_value(value, 1) == "74.3 мг/л"
-
-
-from app.extensions import db
-from laboratory.models import (
-    LaboratoryCategory,
-    LaboratoryIndicator,
-)
-from laboratory.services import format_laboratory_results
+    assert format_indicator_value(value, 1) == "74,3 мг/л"
 
 
 def create_laboratory_indicator(
@@ -157,7 +158,7 @@ def test_format_laboratory_results_rounds_values(app):
 
         result = format_laboratory_results(results)
 
-        assert "Общий белок — 74.3 г/л;" in result
+        assert "Общий белок — 74,3 г/л;" in result
 
 
 def test_format_laboratory_results_combines_values(app):
@@ -418,7 +419,20 @@ def test_format_laboratory_results_without_unit(app):
         assert result == "Б/х крови:\nАЛТ — 27;"
 
 
-def test_generate_laboratory_text_full_cycle(app):
+@pytest.mark.parametrize(
+    ("protein_value", "albumin_value"),
+    [
+        ("74,26", "23,35"),
+        ("74.26", "23.35"),
+        ("74,26", "23.35"),
+        ("74.26", "23,35"),
+    ],
+)
+def test_generate_laboratory_text_full_cycle(
+    app,
+    protein_value,
+    albumin_value,
+):
     with app.app_context():
         category = LaboratoryCategory(
             name="Биохимия",
@@ -445,8 +459,8 @@ def test_generate_laboratory_text_full_cycle(app):
 
         source_text = (
             "Дата завершения заказа: 16.11.2026 12:52\n"
-            "Общий белок - 74,26 г/л;\n"
-            "Альбумин - 23,35 г/л;"
+            f"Общий белок - {protein_value} г/л;\n"
+            f"Альбумин - {albumin_value} г/л;"
         )
 
         result = generate_laboratory_text(source_text)

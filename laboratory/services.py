@@ -41,12 +41,7 @@ def format_indicator_value(value, precision):
     except InvalidOperation:
         return value
 
-    decimal_separator = "," if "," in match.group("number") else "."
-
-    formatted = f"{rounded:.{precision}f}"
-
-    if decimal_separator == ",":
-        formatted = formatted.replace(".", ",")
+    formatted = f"{rounded:.{precision}f}".replace(".", ",")
 
     return match.group("prefix") + formatted + match.group("suffix")
 

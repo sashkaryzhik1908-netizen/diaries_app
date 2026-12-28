@@ -43,7 +43,6 @@ ADDITIONAL_INDICATORS = (
 
 DEFAULT_FLUID_INDICATORS = (
     "ВВЕДЕНО",
-    "ДИУРЕЗ",
     "ВЫДЕЛЕНО",
 )
 

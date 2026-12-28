@@ -229,24 +229,31 @@ def test_export_contains_fluid_balances(
     assert table.rows[9].cells[6].text == "ВВЕДЕНО"
     assert table.rows[9].cells[7].text == "2500"
 
-    assert table.rows[10].cells[6].text == "ДИУРЕЗ"
-    assert table.rows[10].cells[7].text == "1800"
+    assert table.rows[10].cells[6].text == "ВЫДЕЛЕНО"
+    assert table.rows[10].cells[7].text == "2100"
 
-    assert table.rows[11].cells[6].text == "ВЫДЕЛЕНО"
-    assert table.rows[11].cells[7].text == "2100"
+    assert table.rows[11].cells[6].text == "ДИУРЕЗ"
+    assert table.rows[11].cells[7].text == "1800"
 
 
 def test_export_preserves_zero_fluid_value(
     morning_report,
     report_patient,
 ):
-    item = next(item for item in report_patient.fluid_balances if item.name == "ДИУРЕЗ")
+    item = next(
+        item
+        for item in report_patient.fluid_balances
+        if item.name == "ДИУРЕЗ"
+    )
 
     item.value = 0
 
     document = Document(export_morning_report(morning_report))
 
-    assert document.tables[0].rows[10].cells[7].text == "0"
+    table = document.tables[0]
+
+    assert table.rows[11].cells[6].text == "ДИУРЕЗ"
+    assert table.rows[11].cells[7].text == "0"
 
 
 def test_export_contains_additional_fluid_indicator(

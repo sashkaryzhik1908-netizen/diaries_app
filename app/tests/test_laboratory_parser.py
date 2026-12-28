@@ -1,3 +1,5 @@
+import pytest
+
 from app.extensions import db
 from laboratory.models import (
     LaboratoryAlias,
@@ -58,13 +60,39 @@ def test_parse_value_without_unit():
     result = parse_value("-1.5")
 
     assert result == {
-        "value": "-1.5",
+        "value": "-1,5",
         "unit": "",
     }
 
+@pytest.mark.parametrize(
+    "raw_value, expected_value, expected_unit",
+    [
+        ("90.0 г/л", "90,0", "г/л"),
+        ("90,0 г/л", "90,0", "г/л"),
+        ("290", "290", ""),
+        ("-1.5", "-1,5", ""),
+        ("<0.05 нг/мл", "<0,05", "нг/мл"),
+        ("> 5.25 мг/л", "> 5,25", "мг/л"),
+        ("≤0.05", "≤0,05", ""),
+        ("≥0.05", "≥0,05", ""),
+        ("0.00", "0,00", ""),
+        ("5.250", "5,250", ""),
+        ("Не обнаружено", "Не обнаружено", ""),
+    ],
+)
+def test_parse_value_normalizes_decimal_separator(
+    raw_value,
+    expected_value,
+    expected_unit,
+):
+    result = parse_value(raw_value)
+
+    assert result == {
+        "value": expected_value,
+        "unit": expected_unit,
+    }
 
 # Поиск показателей
-
 
 def test_find_indicator_by_alias(app):
     with app.app_context():
@@ -178,6 +206,104 @@ def test_parse_indicator_skips_manual_diff_code_alias(app):
         assert result is None
 
 
+@pytest.mark.parametrize(
+    "raw_text",
+    [
+        "Абсолютное количество лимфоцитов (LYM#) - 1,5 x10^9/л",
+        "Относительное количество лимфоцитов (LYM%) - 20 %",
+        "Абсолютное количество моноцитов (MONO#) - 0,5 x10^9/л",
+        "Относительное количество моноцитов (MONO%) - 5 %",
+        "Относительное количество моноцитов (MON%) - 5 %",
+        "Абсолютное количество нейтрофилов (NEUT#) - 5,0 x10^9/л",
+        "Относительное количество нейтрофилов (NEUT%) - 70 %",
+        "Абсолютное количество базофилов (BASO#) - 0,1 x10^9/л",
+        "Относительное количество базофилов (BASO%) - 1 %",
+        "Абсолютное количество эозинофилов (EOS#) - 0,2 x10^9/л",
+        "Относительное количество эозинофилов (EOS%) - 2 %",
+    ],
+)
+def test_parse_indicator_skips_automatic_differential(app, raw_text):
+    with app.app_context():
+        category = LaboratoryCategory(
+            name="ОАК",
+            slug="cbc",
+        )
+        db.session.add(category)
+        db.session.flush()
+
+        indicators = [
+            create_indicator(
+                category,
+                name="Лимфоциты",
+                code="LYM",
+                aliases=["лимфоцитов"],
+            ),
+            create_indicator(
+                category,
+                name="Моноциты",
+                code="MON",
+                aliases=["моноцитов"],
+            ),
+            create_indicator(
+                category,
+                name="Нейтрофилы",
+                code="SEG",
+                aliases=["нейтрофилов"],
+            ),
+            create_indicator(
+                category,
+                name="Базофилы",
+                code="BASO",
+                aliases=["базофилов"],
+            ),
+            create_indicator(
+                category,
+                name="Эозинофилы",
+                code="EOS",
+                aliases=["эозинофилов"],
+            ),
+        ]
+
+        result = parse_indicator(
+            raw_text=raw_text,
+            indicators=indicators,
+            datetime="16.11.2026 12:52",
+        )
+
+        assert result is None
+
+
+@pytest.mark.parametrize(
+    "raw_text",
+    [
+        "Микроцитарные эритроциты (MicroR) - 5,2 %",
+        "Макроцитарные эритроциты (MacroR) - 3,1 %",
+    ],
+)
+def test_parse_indicator_skips_rbc_subtypes(app, raw_text):
+    with app.app_context():
+        category = LaboratoryCategory(
+            name="ОАК",
+            slug="cbc",
+        )
+        db.session.add(category)
+        db.session.flush()
+
+        indicator = create_indicator(
+            category,
+            name="Эритроциты",
+            code="RBC",
+            aliases=["эритроциты", "RBC"],
+        )
+
+        result = parse_indicator(
+            raw_text=raw_text,
+            indicators=[indicator],
+            datetime="16.11.2026 12:52",
+        )
+
+        assert result is None
+        
 # Обработка исходного текста
 
 
@@ -287,3 +413,109 @@ def test_parse_indicator_accepts_manual_diff_by_name(app):
         assert result["code"] == "LYM"
         assert result["value"] == "20"
         assert result["unit"] == "%"
+
+
+def test_parse_laboratory_text_skips_urine_order(app):
+    with app.app_context():
+        category = LaboratoryCategory(
+            name="ОАК",
+            slug="cbc",
+        )
+        db.session.add(category)
+        db.session.flush()
+
+        create_indicator(
+            category,
+            name="Эритроциты",
+            code="RBC",
+            aliases=["RBC", "эритроциты"],
+        )
+
+        create_indicator(
+            category,
+            name="Лейкоциты",
+            code="WBC",
+            aliases=["WBC", "лейкоциты"],
+        )
+
+        source_text = (
+            "Дата завершения заказа: 16.11.2026 12:52\n"
+            "Проведение общего анализа мочи;\n"
+            "Эритроциты (RBC) - 15;\n"
+            "Лейкоциты (WBC) - 25;\n"
+            "Дата завершения заказа: 16.11.2026 13:30\n"
+            "Эритроциты (RBC) - 2,90 x10^12/л;\n"
+            "Лейкоциты (WBC) - 8,23 x10^9/л;"
+        )
+
+        results = parse_laboratory_text(source_text)
+
+        assert len(results) == 2
+
+        assert [result["code"] for result in results] == [
+            "RBC",
+            "WBC",
+        ]
+
+        assert [result["value"] for result in results] == [
+            "2,90",
+            "8,23",
+        ]
+
+        assert all(
+            result["datetime"] == "16.11.2026 13:30"
+            for result in results
+        )
+
+
+def test_parse_laboratory_text_skips_blood_gas_order(app):
+    with app.app_context():
+        category = LaboratoryCategory(
+            name="Биохимия",
+            slug="biochemistry",
+        )
+        db.session.add(category)
+        db.session.flush()
+
+        create_indicator(
+            category,
+            name="Глюкоза",
+            code="GLU",
+            aliases=["глюкоза", "глюкозы", "GLU"],
+        )
+
+        create_indicator(
+            category,
+            name="Калий",
+            code="K",
+            aliases=["калий", "K"],
+        )
+
+        source_text = (
+            "Дата завершения заказа: 16.11.2026 12:52\n"
+            "Определение газов и электролитов крови "
+            "с определением глюкозы pH - 7.385;\n"
+            "Калий (K) - 5.8 ммоль/л;\n"
+            "Дата завершения заказа: 16.11.2026 13:30\n"
+            "Глюкоза - 4.9 ммоль/л;\n"
+            "Калий - 6.7 ммоль/л;"
+        )
+
+        results = parse_laboratory_text(source_text)
+
+        assert len(results) == 2
+
+        assert [result["code"] for result in results] == [
+            "GLU",
+            "K",
+        ]
+
+        assert [result["value"] for result in results] == [
+            "4,9",
+            "6,7",
+        ]
+
+        assert all(
+            result["datetime"] == "16.11.2026 13:30"
+            for result in results
+        )

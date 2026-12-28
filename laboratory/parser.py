@@ -12,6 +12,27 @@ DATE_PATTERN = re.compile(
 
 VALUE_PATTERN = re.compile(r"^(?P<value>[<>≤≥]?\s*-?\d+(?:[.,]\d+)?)\s*(?P<unit>.*)$")
 
+URINE_PATTERN = re.compile(
+    r"общего анализа мочи|общий анализ мочи",
+    re.IGNORECASE,
+)
+
+AUTO_DIFF_PATTERN = re.compile(
+    r"\((?:LYM|MONO?|NEUT|BASO|EOS)[#%]\)",
+    re.IGNORECASE,
+)
+
+BLOOD_GAS_PATTERN = re.compile(
+    r"определение газов и электролитов крови",
+    re.IGNORECASE,
+)
+
+RBC_SUBTYPE_PATTERN = re.compile(
+    r"\((?:MicroR|MacroR)\)",
+    re.IGNORECASE,
+)
+
+
 # Коды показателей ручной лейкоформулы.
 # Их алиасы-коды не используем, чтобы не захватить автоматическую формулу.
 MANUAL_DIFF_CODES = {
@@ -40,7 +61,7 @@ def parse_value(raw_value):
 
     if match:
         return {
-            "value": match.group("value").strip(),
+            "value": match.group("value").strip().replace(".", ","),
             "unit": match.group("unit").strip(),
         }
 
@@ -130,6 +151,14 @@ def parse_indicator(raw_text, indicators, datetime):
     raw_name = raw_name.strip()
     raw_value = raw_value.strip()
 
+    # Исключаем автоматическую лейкоформулу.
+    if AUTO_DIFF_PATTERN.search(raw_name):
+        return None
+
+    # Исключаем микроцитарные и макроцитарные эритроциты.
+    if RBC_SUBTYPE_PATTERN.search(raw_name):
+        return None
+
     # Исключаем показатели мочи.
     if "в моче" in normalize_text(raw_name):
         return None
@@ -185,6 +214,13 @@ def parse_laboratory_text(source_text):
             end = len(source_text)
 
         order_text = source_text[start:end]
+
+        if URINE_PATTERN.search(order_text):
+            continue
+
+        # Исключаем исследование газов и электролитов крови.
+        if BLOOD_GAS_PATTERN.search(order_text):
+            continue
 
         for item in order_text.split(";"):
             item = item.strip()
