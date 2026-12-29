@@ -1,11 +1,11 @@
 [Setup]
 AppId={{C4D9DFA6-53C3-4549-A7F6-B6078BBEE98E}
 AppName=Diaries
-AppVersion=1.4
+AppVersion=1.4.2
 DefaultDirName={localappdata}\Programs\Diaries
 DefaultGroupName=Diaries
 OutputDir=installer
-OutputBaseFilename=Diaries_Setup_1.4
+OutputBaseFilename=Diaries_Setup_1.4.2
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=lowest

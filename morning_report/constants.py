@@ -11,6 +11,11 @@ CBC_INDICATORS = (
     ("ESR", "СОЭ"),
 )
 
+OPTIONAL_CBC_INDICATORS = (
+    ("MYELO", "Миелоциты"),
+    ("META", "Метамиелоциты"),
+)
+
 COAGULOGRAM_INDICATORS = (
     ("APTT", "АЧТВ"),
     ("PTI", "ПТИ"),

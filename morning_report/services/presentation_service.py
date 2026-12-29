@@ -6,6 +6,7 @@ from morning_report.constants import (
     DEFAULT_FLUID_INDICATORS,
     FLUID_START_ROW,
     MIN_TABLE_ROWS,
+    OPTIONAL_CBC_INDICATORS,
 )
 from morning_report.services.laboratory_service import (
     get_display_value,
@@ -91,10 +92,8 @@ def build_patient_table(patient, report_date):
     )
 
     columns = [
-        build_indicator_column(
-            CBC_INDICATORS,
-            values,
-        ),
+        build_cbc_column(values),
+        
         build_indicator_column(
             COAGULOGRAM_INDICATORS,
             values,
@@ -128,3 +127,21 @@ def build_patient_table(patient, report_date):
         rows.append(row)
 
     return rows
+
+
+def build_cbc_column(values):
+    """Формирует столбец ОАК с опциональными показателями."""
+
+    optional_indicators = tuple(
+        (code, name)
+        for code, name in OPTIONAL_CBC_INDICATORS
+        if code in values
+    )
+
+    indicators = (
+        CBC_INDICATORS[:5]
+        + optional_indicators
+        + CBC_INDICATORS[5:]
+    )
+
+    return build_indicator_column(indicators, values)
