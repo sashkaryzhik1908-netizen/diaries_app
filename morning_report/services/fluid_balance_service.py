@@ -14,7 +14,7 @@ def get_available_fluid_indicators(report_patient):
         FluidBalanceIndicator.query.filter(
             FluidBalanceIndicator.id.notin_(existing_ids)
         )
-        .order_by(FluidBalanceIndicator.position)
+        .order_by(FluidBalanceIndicator.name)
         .all()
     )
 
