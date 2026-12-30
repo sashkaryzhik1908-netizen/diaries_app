@@ -11,8 +11,19 @@ from morning_report.services.laboratory_service import (
 )
 
 
-def get_reports():
-    return MorningReport.query.order_by(MorningReport.report_date.desc()).all()
+def get_reports(page=None, per_page=10):
+    query = MorningReport.query.order_by(
+        MorningReport.report_date.desc()
+    )
+
+    if page is not None:
+        return query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False,
+        )
+
+    return query.all()
 
 
 def get_report(report_id):

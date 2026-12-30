@@ -8,3 +8,4 @@ bp = Blueprint(
 )
 
 from . import routes  # noqa: F401
+from . import sanavia_routes  # noqa: F401

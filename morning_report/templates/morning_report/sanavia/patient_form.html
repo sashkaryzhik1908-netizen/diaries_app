@@ -1,0 +1,167 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {{ title }}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% include "morning_report/includes/navigation.html" %}
+
+    <h2 class="mb-4">{{ title }}</h2>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <form method="post">
+                {{ form.hidden_tag() }}
+
+                {% for field in [
+                    form.full_name,
+                    form.birth_date,
+                    form.hospital_admission_date,
+                    form.icu_admission_date,
+                    form.icu_admission_time,
+                    form.diagnosis,
+                    form.outcome_id
+                ] %}
+                    <div class="mb-3">
+                        {{ field.label(class="form-label") }}
+
+                        {% if field.type == "TextAreaField" %}
+                            {{ field(class="form-control", rows=3) }}
+                        {% else %}
+                            {{ field(class="form-control") }}
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <div class="mb-3">
+                    {{ form.treatment_ids.label(class="form-label") }}
+
+                    <div class="input-group">
+                        <select class="form-select" id="treatment-select">
+                            <option value="">Выберите вид терапии</option>
+                            {% for value, label in form.treatment_ids.choices %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <button type="button"
+                                class="btn btn-outline-primary"
+                                id="add-treatment">
+                            Добавить
+                        </button>
+                    </div>
+
+                    <div id="selected-treatments" class="mt-2"></div>
+
+                    {% for error in form.treatment_ids.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.result.label(class="form-label") }}
+                    {{ form.result(class="form-control", rows=3) }}
+
+                    {% for error in form.result.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    {{ form.submit(class="btn btn-primary") }}
+
+                    <a href="{{ url_for(
+                        'morning_report.sanavia_detail',
+                        report_id=report.id
+                    ) }}" class="btn btn-secondary">
+                        Отмена
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const select = document.getElementById("treatment-select");
+    const addButton = document.getElementById("add-treatment");
+    const container = document.getElementById("selected-treatments");
+    const form = select.closest("form");
+
+    const selected = new Map();
+
+    // Восстанавливаем уже выбранные виды терапии.
+    {% for treatment in report_patient.treatments %}
+        selected.set(
+            "{{ treatment.id }}",
+            {{ treatment.name | tojson }}
+        );
+    {% endfor %}
+
+    function renderTreatments() {
+        container.innerHTML = "";
+
+        selected.forEach((name, id) => {
+            const row = document.createElement("div");
+            row.className = "d-flex align-items-center gap-2 mb-2";
+
+            const text = document.createElement("span");
+            text.className = "flex-grow-1";
+            text.textContent = name;
+
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "btn btn-sm btn-outline-danger";
+            removeButton.textContent = "Удалить";
+
+            removeButton.addEventListener("click", function () {
+                selected.delete(id);
+                renderTreatments();
+            });
+
+            const hidden = document.createElement("input");
+            hidden.type = "hidden";
+            hidden.name = "{{ form.treatment_ids.name }}";
+            hidden.value = id;
+
+            row.append(text, removeButton, hidden);
+            container.appendChild(row);
+        });
+    }
+
+    addButton.addEventListener("click", function () {
+        const id = select.value;
+
+        if (!id || selected.has(id)) {
+            return;
+        }
+
+        const option = select.options[select.selectedIndex];
+
+        selected.set(id, option.textContent);
+        select.value = "";
+
+        renderTreatments();
+    });
+
+    form.addEventListener("submit", function () {
+        renderTreatments();
+    });
+
+    renderTreatments();
+});
+</script>
+{% endblock content %}

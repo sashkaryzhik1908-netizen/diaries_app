@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 
 from app import db
 
@@ -199,3 +199,151 @@ class FluidBalance(db.Model):
             name="uq_report_patient_fluid_indicator",
         ),
     )
+
+
+# ---------------------------------------------------------
+# Отчёт «Санавиа»
+# ---------------------------------------------------------
+
+
+class SanaviaReport(db.Model):
+    __tablename__ = "sanavia_reports"
+
+    id = db.Column(db.Integer, primary_key=True)
+    report_date = db.Column(db.Date, nullable=False, unique=True)
+
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=db.func.now(),
+    )
+
+    patients = db.relationship(
+        "SanaviaReportPatient",
+        back_populates="report",
+        cascade="all, delete-orphan",
+        order_by="SanaviaReportPatient.position",
+    )
+
+    def __repr__(self):
+        return f"Отчёт «Санавиа» от {self.report_date:%d.%m.%Y}"
+
+
+class SanaviaOutcome(db.Model):
+    """Справочник исходов пребывания пациента."""
+
+    __tablename__ = "sanavia_outcomes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False, unique=True)
+    position = db.Column(db.Integer, nullable=False, default=0)
+
+    patients = db.relationship(
+        "SanaviaReportPatient",
+        back_populates="outcome",
+    )
+
+    def __repr__(self):
+        return self.name
+
+
+class SanaviaTreatment(db.Model):
+    """Справочник видов проводимого лечения."""
+
+    __tablename__ = "sanavia_treatments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False, unique=True)
+    position = db.Column(db.Integer, nullable=False, default=0)
+
+    def __repr__(self):
+        return self.name
+
+
+sanavia_report_patient_treatments = db.Table(
+    "sanavia_report_patient_treatments",
+    db.Column(
+        "report_patient_id",
+        db.Integer,
+        db.ForeignKey("sanavia_report_patients.id"),
+        primary_key=True,
+    ),
+    db.Column(
+        "treatment_id",
+        db.Integer,
+        db.ForeignKey("sanavia_treatments.id"),
+        primary_key=True,
+    ),
+)
+
+
+class SanaviaReportPatient(db.Model):
+    """Данные пациента в конкретном отчёте «Санавиа»."""
+
+    __tablename__ = "sanavia_report_patients"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    report_id = db.Column(
+        db.Integer,
+        db.ForeignKey("sanavia_reports.id"),
+        nullable=False,
+    )
+
+    patient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("patients.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    # Снимок данных пациента на момент формирования отчёта.
+    full_name = db.Column(db.String(255), nullable=False)
+    birth_date = db.Column(db.Date, nullable=False)
+    diagnosis = db.Column(db.Text, nullable=False)
+
+    # Дата поступления в стационар.
+    hospital_admission_date = db.Column(db.Date, nullable=True)
+
+    # Дата поступления в ОРИТ.
+    icu_admission_date = db.Column(db.Date, nullable=False)
+    # Время поступления в ОРИТ.
+    icu_admission_time = db.Column(db.Time, nullable=True)
+
+    outcome_id = db.Column(
+        db.Integer,
+        db.ForeignKey("sanavia_outcomes.id"),
+        nullable=False,
+    )
+
+    # Дополнительный текст для графы «Результат».
+    result = db.Column(db.Text, nullable=False, default="")
+
+    position = db.Column(db.Integer, nullable=False, default=0)
+
+    report = db.relationship(
+        "SanaviaReport",
+        back_populates="patients",
+    )
+
+    patient = db.relationship("Patient")
+
+    outcome = db.relationship(
+        "SanaviaOutcome",
+        back_populates="patients",
+    )
+
+    treatments = db.relationship(
+        "SanaviaTreatment",
+        secondary=sanavia_report_patient_treatments,
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "report_id",
+            "patient_id",
+            name="uq_sanavia_report_patient",
+        ),
+    )
+
+    def __repr__(self):
+        return self.full_name

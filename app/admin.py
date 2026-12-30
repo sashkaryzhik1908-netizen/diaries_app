@@ -9,8 +9,8 @@ from app.services.therapy_service import (
     is_medication_used,
     is_purpose_used,
 )
-from morning_report.admin import FluidBalanceIndicatorAdmin
-from morning_report.models import FluidBalanceIndicator
+from morning_report.admin import FluidBalanceIndicatorAdmin, SanaviaOutcomeAdmin, SanaviaTreatmentAdmin
+from morning_report.models import FluidBalanceIndicator, SanaviaOutcome, SanaviaTreatment
 
 from .models import (
     Category,
@@ -296,4 +296,20 @@ def init_admin(app):
         )
     )
 
+    admin.add_view(
+        SanaviaOutcomeAdmin(
+            SanaviaOutcome,
+            db,
+            name="Исходы пребывания",
+            category="Утренние сводки",
+        )
+    )
+    admin.add_view(
+        SanaviaTreatmentAdmin(
+            SanaviaTreatment,
+            db,
+            name="Виды лечения",
+            category="Утренние сводки",
+        )
+    )
     admin.init_app(app)

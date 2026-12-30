@@ -28,7 +28,37 @@
            class="btn btn-primary mb-4">Добавить пациента</a>
     {% endif %}
 
-    <p>Количество пациентов: {{ patients|length }}</p>
+    {% if archive %}
+        <form method="get"
+            action="{{ url_for('morning_report.patients_archive') }}"
+            class="row g-2 mb-3">
+
+            <div class="col-md-6">
+                <input type="search"
+                    name="q"
+                    class="form-control"
+                    placeholder="Поиск по ФИО пациента"
+                    value="{{ search_query }}">
+            </div>
+
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">
+                    Найти
+                </button>
+            </div>
+
+            {% if search_query %}
+                <div class="col-auto">
+                    <a href="{{ url_for('morning_report.patients_archive') }}"
+                    class="btn btn-outline-secondary">
+                        Сбросить
+                    </a>
+                </div>
+            {% endif %}
+        </form>
+    {% endif %} 
+
+    <p>Количество пациентов: {{ pagination.total if pagination else patients|length }}</p>
 
     {% if patients %}
         <div class="table-responsive">
@@ -48,7 +78,7 @@
                 <tbody>
                     {% for patient in patients %}
                         <tr>
-                            <td>{{ loop.index }}</td>
+                            <td>{{ (pagination.page - 1) * pagination.per_page + loop.index if pagination else loop.index }}</td>
                             <td>{{ patient.full_name }}</td>
                             <td>
                                 {{ patient.birth_date.strftime('%d.%m.%Y') }}
@@ -120,6 +150,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            {% include 'morning_report/includes/pagination.html' %}
         </div>
     {% else %}
         <div class="alert alert-info">

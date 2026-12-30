@@ -1,0 +1,217 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Отчёт «Санавиа» от {{ report.report_date.strftime('%d.%m.%Y') }}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% include "morning_report/includes/navigation.html" %}
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="mb-1">Отчёт «Санавиа»</h2>
+            <p class="text-muted mb-0">
+                Дата отчёта:
+                {{ report.report_date.strftime('%d.%m.%Y') }}
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for(
+                    'morning_report.sanavia_export',
+                    report_id=report.id
+                ) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-file-earmark-word"></i>
+                    Скачать Word
+                </a>
+            <a href="{{ url_for(
+                'morning_report.sanavia_patient_add',
+                report_id=report.id
+            ) }}" class="btn btn-primary">
+                <i class="bi bi-person-plus"></i>
+                Добавить пациента
+            </a>
+
+            <a href="{{ url_for(
+                'morning_report.sanavia_patient_create',
+                report_id=report.id
+            ) }}" class="btn btn-outline-success">
+                <i class="bi bi-person-plus-fill"></i>
+                Новый пациент
+            </a>
+
+            <a href="{{ url_for('morning_report.sanavia_index') }}"
+               class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i>
+                К списку отчётов
+            </a>
+        </div>
+    </div>
+
+    {% if report.patients %}
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0 sanavia-table">
+                    <colgroup>
+                        <col style="width: 4%;">
+                        <col style="width: 10%;">
+                        <col style="width: 15%;">
+                        <col style="width: 10%;">
+                        <col style="width: 10%;">
+                        <col style="width: 19%;">
+                        <col style="width: 12%;">
+                        <col style="width: 10%;">
+                        <col style="width: 10%;">
+                    </colgroup>
+
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>№ п/п</th>
+                            <th>Наименование ЛПО</th>
+                            <th>Ф.И.О. и дата рождения больного</th>
+                            <th>Дата и время поступления</th>
+                            <th>На какой день от начала заболевания поступил в ОАРИТ</th>
+                            <th>Диагноз</th>
+                            <th>Проводимое лечение</th>
+                            <th>Исход заболевания</th>
+                            <th>Результат</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for patient in report.patients %}
+                            <tr>
+                                <td class="text-center">
+                                    {{ loop.index }}
+                                </td>
+
+                                <td>ОКБ хирургия</td>
+
+                                <td>
+                                    <strong>{{ patient.full_name }}</strong>
+                                    <br>
+
+                                    {{ patient.birth_date.strftime('%d.%m.%Y')
+                                       if patient.birth_date else '—' }}
+
+                                    <div class="d-flex flex-wrap gap-1 mt-2">
+                                        <a href="{{ url_for(
+                                            'morning_report.sanavia_patient_edit',
+                                            report_id=report.id,
+                                            report_patient_id=patient.id
+                                        ) }}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i>
+                                            Изменить
+                                        </a>
+
+                                        <form method="post"
+                                              action="{{ url_for(
+                                                  'morning_report.sanavia_patient_delete',
+                                                  report_id=report.id,
+                                                  report_patient_id=patient.id
+                                              ) }}"
+                                              onsubmit="return confirm('Исключить пациента из отчёта?');">
+
+                                            {{ action_form.hidden_tag() }}
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-person-x"></i>
+                                                Исключить
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+
+                                <td class="text-center">
+                                    {{ patient.icu_admission_date.strftime('%d.%m.%Y')
+                                       if patient.icu_admission_date else '—' }}
+
+                                    <br>
+
+                                    {{ patient.icu_admission_time.strftime('%H:%M')
+                                       if patient.icu_admission_time else '—' }}
+                                </td>
+
+                                <td class="text-center">
+                                    {% if patient.hospital_admission_date
+                                          and patient.icu_admission_date %}
+                                        {{ (
+                                            patient.icu_admission_date
+                                            - patient.hospital_admission_date
+                                        ).days + 1 }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ patient.diagnosis or '—' }}</td>
+
+                                <td>
+                                    {% for treatment in patient.treatments %}
+                                        <div>{{ treatment.name }}</div>
+                                    {% else %}
+                                        —
+                                    {% endfor %}
+                                </td>
+
+                                <td>
+                                    {{ patient.outcome.name
+                                       if patient.outcome else '—' }}
+                                </td>
+
+                                <td>{{ patient.result or '—' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    {% else %}
+        <div class="alert alert-info">
+            В этом отчёте пока нет пациентов.
+            Используйте кнопку «Добавить пациента» или «Новый пациент».
+        </div>
+    {% endif %}
+
+</div>
+
+<style>
+    .sanavia-table {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+        font-size: 0.78rem;
+    }
+
+    .sanavia-table th,
+    .sanavia-table td {
+        padding: 0.4rem 0.3rem;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+    }
+
+    .sanavia-table th {
+        text-align: center;
+        white-space: normal;
+        font-size: 0.73rem;
+        line-height: 1.3;
+    }
+
+    .sanavia-table td {
+        line-height: 1.4;
+    }
+
+    .sanavia-table .btn {
+        font-size: 0.7rem;
+        padding: 0.2rem 0.35rem;
+        white-space: nowrap;
+    }
+</style>
+{% endblock content %}

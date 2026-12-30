@@ -115,9 +115,15 @@ def _render_fluid_balance(report, report_patient):
 @bp.route("/")
 @login_required
 def index():
+    pagination = get_reports(
+        page=request.args.get("page", 1, type=int),
+        per_page=10,
+    )
+
     return render_template(
         "morning_report/index.html",
-        reports=get_reports(),
+        reports=pagination.items,
+        pagination=pagination,
         action_form=FlaskForm(),
     )
 
@@ -138,13 +144,21 @@ def patients():
 @bp.route("/patients/archive/")
 @login_required
 def patients_archive():
-    archived_patients = [
-        patient for patient in get_patients(active_only=False) if not patient.is_active
-    ]
+    search = request.args.get("q", "").strip()
+
+    pagination = get_patients(
+        active_only=False,
+        archived_only=True,
+        page=request.args.get("page", 1, type=int),
+        per_page=20,
+        search=search,
+    )
 
     return render_template(
         "morning_report/patients.html",
-        patients=archived_patients,
+        patients=pagination.items,
+        pagination=pagination,
+        search_query=search,
         action_form=FlaskForm(),
         archive=True,
     )

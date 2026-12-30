@@ -2,13 +2,34 @@ from app import db
 from morning_report.models import MorningReportPatient, Patient
 
 
-def get_patients(active_only=True):
+def get_patients(
+    active_only=True,
+    archived_only=False,
+    page=None,
+    per_page=20,
+    search=None,
+):
     query = Patient.query
 
     if active_only:
         query = query.filter_by(is_active=True)
 
-    return query.order_by(Patient.full_name).all()
+    if archived_only:
+        query = query.filter_by(is_active=False)
+
+    if search:
+        query = query.filter(Patient.full_name.ilike(f"%{search.upper().strip()}%"))
+
+    query = query.order_by(Patient.full_name)
+
+    if page is not None:
+        return query.paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False,
+        )
+
+    return query.all()
 
 
 def get_patient(patient_id):

@@ -1,0 +1,69 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Добавление пациента
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    {% set nav_page = 'sanavia' %}
+    {% set nav_label = 'Добавление пациента' %}
+    {% include 'morning_report/includes/navigation.html' %}
+
+    <h2 class="mb-4">Добавление пациента в отчёт</h2>
+
+    <div class="card">
+        <div class="card-body">
+
+            {% if available_patients %}
+
+                <form method="post">
+                    {{ form.hidden_tag() }}
+
+                    <div class="mb-3">
+                        {{ form.patient_id.label(class="form-label") }}
+
+                        {{ form.patient_id(
+                            class="form-select"
+                        ) }}
+
+                        {% for error in form.patient_id.errors %}
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        {{ form.submit(class="btn btn-primary") }}
+
+                        <a href="{{ url_for(
+                            'morning_report.sanavia_detail',
+                            report_id=report.id
+                        ) }}" class="btn btn-outline-secondary">
+                            Отмена
+                        </a>
+                    </div>
+                </form>
+
+            {% else %}
+
+                <p class="text-muted mb-3">
+                    Нет доступных пациентов для добавления.
+                </p>
+
+                <a href="{{ url_for(
+                    'morning_report.sanavia_detail',
+                    report_id=report.id
+                ) }}" class="btn btn-outline-secondary">
+                    Вернуться к отчёту
+                </a>
+
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}

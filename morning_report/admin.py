@@ -25,3 +25,43 @@ class FluidBalanceIndicatorAdmin(SuperuserModelView):
     column_default_sort = ("position", False)
 
     can_delete = False
+
+
+class SanaviaOutcomeAdmin(SuperuserModelView):
+    column_list = (
+        "name",
+        "position",
+    )
+
+    column_labels = {
+        "name": "Исход пребывания",
+        "position": "Порядок",
+    }
+
+    form_columns = (
+        "name",
+        "position",
+    )
+
+    column_searchable_list = ("name",)
+    column_default_sort = ("position", False)
+
+
+class SanaviaTreatmentAdmin(SuperuserModelView):
+    column_list = (
+        "name",
+        "position",
+    )
+
+    column_labels = {
+        "name": "Вид лечения",
+        "position": "Порядок",
+    }
+
+    form_columns = (
+        "name",
+        "position",
+    )
+
+    column_searchable_list = ("name",)
+    column_default_sort = ("position", False)

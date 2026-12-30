@@ -5,19 +5,27 @@ from wtforms import (
     DateField,
     IntegerField,
     SelectField,
+    SelectMultipleField,
     StringField,
     SubmitField,
     TextAreaField,
+    TimeField,
 )
 from wtforms.validators import (
     DataRequired,
     InputRequired,
     Length,
     NumberRange,
+    Optional,
     ValidationError,
 )
 
-from .models import MorningReport
+from .models import (
+    MorningReport,
+    SanaviaOutcome,
+    SanaviaReport,
+    SanaviaTreatment,
+)
 
 
 class PatientForm(FlaskForm):
@@ -189,3 +197,111 @@ class FluidIndicatorAddForm(FlaskForm):
     )
 
     submit = SubmitField("Добавить")
+
+
+class SanaviaReportForm(FlaskForm):
+    report_date = DateField(
+        "Дата отчёта",
+        validators=[DataRequired()],
+        format="%Y-%m-%d",
+    )
+
+    submit = SubmitField("Создать отчёт")
+
+    def validate_report_date(self, field):
+        if field.data > date.today():
+            raise ValidationError("Дата отчёта не может быть в будущем.")
+
+        if SanaviaReport.query.filter_by(
+            report_date=field.data,
+        ).first() is not None:
+            raise ValidationError(
+                "Отчёт «Санавиа» на указанную дату уже существует."
+            )
+
+
+class SanaviaPatientForm(FlaskForm):
+    full_name = StringField(
+        "Ф.И.О. пациента",
+        validators=[
+            DataRequired(),
+            Length(max=255),
+        ],
+        filters=[lambda value: value.strip() if value else value],
+    )
+
+    birth_date = DateField(
+        "Дата рождения",
+        validators=[DataRequired()],
+        format="%Y-%m-%d",
+    )
+
+    hospital_admission_date = DateField(
+        "Дата госпитализации",
+        validators=[Optional()],
+        format="%Y-%m-%d",
+    )
+
+    icu_admission_date = DateField(
+        "Дата поступления в ОРИТ",
+        validators=[DataRequired()],
+        format="%Y-%m-%d",
+    )
+
+    icu_admission_time = TimeField(
+        "Время поступления в ОРИТ",
+        validators=[Optional()],
+        format="%H:%M",
+    )
+
+    diagnosis = TextAreaField(
+        "Диагноз",
+        validators=[DataRequired()],
+        filters=[lambda value: value.strip() if value else value],
+    )
+
+    outcome_id = SelectField(
+        "Исход заболевания",
+        coerce=int,
+        validators=[InputRequired()],
+    )
+
+    treatment_ids = SelectMultipleField(
+        "Проводимое лечение",
+        coerce=int,
+    )
+
+    result = TextAreaField(
+        "Результат",
+        filters=[lambda value: value.strip() if value else ""],
+    )
+
+    submit = SubmitField("Сохранить")
+
+    def validate_birth_date(self, field):
+        if field.data and field.data > date.today():
+            raise ValidationError("Дата рождения не может быть в будущем.")
+
+    def validate_icu_admission_date(self, field):
+        if field.data and field.data > date.today():
+            raise ValidationError(
+                "Дата поступления в ОРИТ не может быть в будущем."
+            )
+
+        if self.birth_date.data and field.data:
+            if field.data < self.birth_date.data:
+                raise ValidationError(
+                    "Дата поступления в ОРИТ не может быть раньше даты рождения."
+                )
+
+    def validate_hospital_admission_date(self, field):
+        if field.data and field.data > date.today():
+            raise ValidationError(
+                "Дата госпитализации не может быть в будущем."
+            )
+
+        if self.icu_admission_date.data and field.data:
+            if field.data > self.icu_admission_date.data:
+                raise ValidationError(
+                    "Дата госпитализации не может быть позже даты поступления в ОРИТ."
+                )
